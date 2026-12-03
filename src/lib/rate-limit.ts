@@ -32,10 +32,19 @@ export function checkRateLimit(
   if (!hits) {
     hits = []
     buckets.set(key, hits)
-    // Evitar crecimiento ilimitado: elimina la clave más antigua
+    // Evitar crecimiento ilimitado sin resetear counters activos: purgar
+    // primero las claves cuya ventana ya expiró. Solo si sigue por encima
+    // del tope se elimina la clave más vieja (prioriza no evictar activas).
     if (buckets.size > MAX_KEYS) {
-      const oldest = buckets.keys().next().value
-      if (oldest !== undefined) buckets.delete(oldest)
+      const cutoff = now - windowMs
+      for (const [k, v] of buckets) {
+        const last = v.length ? v[v.length - 1]! : 0
+        if (last <= cutoff) buckets.delete(k)
+      }
+      if (buckets.size > MAX_KEYS) {
+        const oldest = buckets.keys().next().value
+        if (oldest !== undefined) buckets.delete(oldest)
+      }
     }
   }
 

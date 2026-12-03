@@ -25,8 +25,15 @@ function prune(key: string, now: number): number[] {
     hits = [];
     failures.set(key, hits);
     if (failures.size > MAX_KEYS) {
-      const oldest = failures.keys().next().value;
-      if (oldest !== undefined) failures.delete(oldest);
+      const cutoff = now - LOCK_WINDOW_MS;
+      for (const [k, v] of failures) {
+        const last = v.length ? v[v.length - 1]! : 0;
+        if (last <= cutoff) failures.delete(k);
+      }
+      if (failures.size > MAX_KEYS) {
+        const oldest = failures.keys().next().value;
+        if (oldest !== undefined) failures.delete(oldest);
+      }
     }
     return hits;
   }
