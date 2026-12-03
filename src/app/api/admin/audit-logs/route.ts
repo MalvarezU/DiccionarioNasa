@@ -9,7 +9,7 @@ export function parseDateParam(value: string | null): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d
 }
 
-export interface AuditFilters {
+interface AuditFilters {
   action?: string | null
   entity?: string | null
   userId?: string | null

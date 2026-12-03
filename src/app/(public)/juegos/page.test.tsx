@@ -24,7 +24,8 @@ vi.mock("@/lib/db", () => ({
 }))
 
 import { db } from "@/lib/db"
-import JuegosPage, { ESCUCHA_MIN_AUDIO, isEscuchaUnlocked } from "./page"
+import JuegosPage from "./page"
+import { ESCUCHA_MIN_AUDIO, isEscuchaUnlocked } from "./page-helpers"
 
 describe("hub gate de Escucha [Fase 4]", () => {
   it("el gate abre con 8 audios y bloquea con menos", () => {
