@@ -28,7 +28,10 @@ export function isValidCiSecret(provided: string | null | undefined): boolean {
   // `timingSafeEqual` lanza con longitudes distintas: el resguardo es
   // obligatorio. Comparar longitudes no filtra información útil (la longitud
   // del secreto no es el secreto).
-  if (provided.length !== expected.length) return false
+  // Comparar en bytes (no code units UTF-16): timingSafeEqual requiere igual
+  // longitud en bytes; un guard con .length permitía lanzar RangeError con
+  // input multi-byte de igual número de caracteres (audit finding).
+  if (Buffer.byteLength(provided) !== Buffer.byteLength(expected)) return false
   return timingSafeEqual(Buffer.from(provided), Buffer.from(expected))
 }
 
