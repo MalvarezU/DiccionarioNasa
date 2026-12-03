@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { canAccessAdminPanel, type Role } from "@/lib/roles"
+import { db } from "@/lib/db"
 
 /**
  * Get the current authenticated session, or return null if not authenticated.
@@ -47,12 +48,33 @@ export async function requireAuth(): Promise<GuardOk | GuardFail> {
     }
   }
 
+  // Revalidar existencia y rol contra la DB en cada request.
+  // Cubre borrado de cuenta y degradación de rol: un token JWT stale
+  // deja de ser válido en cuanto la DB cambia.
+  const user = await db.user.findUnique({
+    where: { id: rawUser.id },
+    select: { role: true },
+  })
+
+  if (!user) {
+    return {
+      session: null,
+      error: Response.json(
+        { message: "Debes iniciar sesión para acceder a este recurso" },
+        { status: 401 }
+      ),
+    }
+  }
+
+  const dbRole = user.role
+
   return {
     session: {
       ...session,
       user: {
         ...session.user,
         id: rawUser.id,
+        role: dbRole,
       },
     } as AuthedSession,
     error: null,

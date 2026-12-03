@@ -8,12 +8,21 @@ vi.mock("@/app/api/auth/[...nextauth]/route", () => ({
   authOptions: {},
 }))
 
+vi.mock("@/lib/db", () => ({
+  db: { user: { findUnique: vi.fn() } },
+}))
+
 import { getServerSession } from "next-auth"
+import { db } from "@/lib/db"
 import { getAuthSession, requireAuth, requireAdmin, requireRole, isAdmin, canUseAdminPanel } from "@/lib/auth"
 import { ROLES, isRole, canEdit, canAdminister } from "@/lib/roles"
 
 describe("auth helpers", () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    // Default: DB user exists with matching role from session
+    vi.mocked(db.user.findUnique).mockResolvedValue({ role: "user" } as never)
+  })
 
   describe("getAuthSession", () => {
     it("returns the session from getServerSession", async () => {
@@ -34,9 +43,12 @@ describe("auth helpers", () => {
     it("returns session when authenticated", async () => {
       const mockSession = { user: { id: "u1" } } as never
       vi.mocked(getServerSession).mockResolvedValue(mockSession)
+      vi.mocked(db.user.findUnique).mockResolvedValue({ role: "user" } as never)
       const result = await requireAuth()
-      expect(result.session).toEqual(mockSession)
+      expect(result.session).not.toBeNull()
       expect(result.error).toBeNull()
+      expect(result.session!.user.id).toBe("u1")
+      expect(result.session!.user.role).toBe("user")
     })
 
     it("returns 401 error when no session", async () => {
@@ -60,9 +72,12 @@ describe("auth helpers", () => {
     it("returns session when user is admin", async () => {
       const mockSession = { user: { id: "u1", role: "admin" } } as never
       vi.mocked(getServerSession).mockResolvedValue(mockSession)
+      vi.mocked(db.user.findUnique).mockResolvedValue({ role: "admin" } as never)
       const result = await requireAdmin()
-      expect(result.session).toEqual(mockSession)
+      expect(result.session).not.toBeNull()
       expect(result.error).toBeNull()
+      expect(result.session!.user.id).toBe("u1")
+      expect(result.session!.user.role).toBe("admin")
     })
 
     it("returns 403 error when user is not admin", async () => {
@@ -118,8 +133,10 @@ describe("auth helpers", () => {
 
     it("editor pasa donde se pide editor; admin también (jerarquía)", async () => {
       vi.mocked(getServerSession).mockResolvedValue(sess("editor"))
+      vi.mocked(db.user.findUnique).mockResolvedValue({ role: "editor" } as never)
       expect((await requireRole("editor")).error).toBeNull()
       vi.mocked(getServerSession).mockResolvedValue(sess("admin"))
+      vi.mocked(db.user.findUnique).mockResolvedValue({ role: "admin" } as never)
       expect((await requireRole("editor")).error).toBeNull()
     })
 
