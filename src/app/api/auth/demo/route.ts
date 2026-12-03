@@ -6,9 +6,17 @@ import { db } from '@/lib/db'
 /**
  * POST /api/auth/demo
  * Create a demo user for testing purposes.
- * Only works if the demo user doesn't already exist.
+ * Only enabled when DEMO_MODE=1 is set (disabled by default in production).
+ * Never returns the password in the response.
  */
 export async function POST() {
+  if (process.env.DEMO_MODE !== '1') {
+    return NextResponse.json(
+      { message: 'Not found' },
+      { status: 404 }
+    )
+  }
+
   try {
     const existing = await db.user.findUnique({
       where: { email: 'demo@nasayuwe.com' },
@@ -18,7 +26,6 @@ export async function POST() {
       return NextResponse.json({
         message: 'Demo user already exists',
         email: 'demo@nasayuwe.com',
-        password: 'demo123',
       })
     }
 
@@ -37,7 +44,6 @@ export async function POST() {
     return NextResponse.json({
       message: 'Demo user created',
       email: 'demo@nasayuwe.com',
-      password: 'demo123',
     })
   } catch (error) {
     console.error('Demo user creation error:', error)

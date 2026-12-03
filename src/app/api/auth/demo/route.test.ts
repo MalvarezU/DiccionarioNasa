@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach } from "vitest"
+import { vi, describe, it, expect, beforeEach, afterEach } from "vitest"
 
 vi.mock("@/lib/db", () => ({
   db: {
@@ -20,7 +20,14 @@ import bcrypt from "bcryptjs"
 import { POST } from "./route"
 
 describe("POST /api/auth/demo", () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.DEMO_MODE = "1"
+  })
+
+  afterEach(() => {
+    delete process.env.DEMO_MODE
+  })
 
   it("creates demo user when it does not exist", async () => {
     vi.mocked(db.user.findUnique).mockResolvedValue(null)
@@ -33,7 +40,7 @@ describe("POST /api/auth/demo", () => {
     expect(res.status).toBe(200)
     expect(body.message).toBe("Demo user created")
     expect(body.email).toBe("demo@nasayuwe.com")
-    expect(body.password).toBe("demo123")
+    expect(body.password).toBeUndefined()
     expect(bcrypt.hash).toHaveBeenCalledWith("demo123", 12)
   })
 
@@ -49,7 +56,7 @@ describe("POST /api/auth/demo", () => {
     expect(res.status).toBe(200)
     expect(body.message).toBe("Demo user already exists")
     expect(body.email).toBe("demo@nasayuwe.com")
-    expect(body.password).toBe("demo123")
+    expect(body.password).toBeUndefined()
     expect(bcrypt.hash).not.toHaveBeenCalled()
     expect(db.user.create).not.toHaveBeenCalled()
   })
