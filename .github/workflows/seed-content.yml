@@ -91,12 +91,17 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+          CONTENT_VERSION: ${{ inputs.content_version }}
         run: |
           set -euo pipefail
           api_base="${SEED_API_BASE:-https://piiyaak.com}"
           args=(--out dist/seed)
-          if [ -n "${{ inputs.content_version }}" ]; then
-            args+=(--expect-version "${{ inputs.content_version }}")
+          if [ -n "${CONTENT_VERSION:-}" ]; then
+            if ! [[ "$CONTENT_VERSION" =~ ^[0-9]+$ ]]; then
+              echo "::error::content_version debe ser numérico"
+              exit 1
+            fi
+            args+=(--expect-version "$CONTENT_VERSION")
           fi
           SEED_API_BASE="$api_base" bun run scripts/build-content-bundle.ts "${args[@]}" | tee /tmp/seed-build.log
           {
@@ -153,9 +158,17 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          CONTENT_VERSION: ${{ steps.skip.outputs.content_version }}
         run: |
           set -euo pipefail
-          cv="${{ steps.skip.outputs.content_version }}"
+          cv="${CONTENT_VERSION:-}"
+          if [ -z "$cv" ]; then
+            cv="${{ steps.skip.outputs.content_version }}"
+          fi
+          if ! [[ "$cv" =~ ^[0-9]+$ ]]; then
+            echo "::error::content_version debe ser numérico"
+            exit 1
+          fi
           key="seed/$cv/piiyaak-seed.zip"
           endpoint="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
           if aws s3api head-object --bucket "$R2_BUCKET" --key "$key" --endpoint-url "$endpoint" >/dev/null 2>&1; then
