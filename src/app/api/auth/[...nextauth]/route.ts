@@ -70,8 +70,9 @@ export async function authorizeCredentials(
     try {
       isValid = await bcrypt.compare(credentials.password, user.password);
     } catch {
-      // If not bcrypt hash, do direct comparison (demo only)
-      isValid = credentials.password === user.password;
+      // Fail closed: a non-bcrypt or invalid hash never authenticates.
+      // (Previously this fell back to plaintext comparison; see audit finding.)
+      isValid = false;
     }
   }
 
