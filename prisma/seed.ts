@@ -8,7 +8,7 @@ const prisma = new PrismaClient()
 
 async function createAdmin() {
   const email = process.env.ADMIN_EMAIL || 'admin@nasayuwe.com'
-  const password = process.env.ADMIN_PASSWORD || 'AdminNasa2024!'
+  const password = process.env.ADMIN_PASSWORD
   const name = process.env.ADMIN_NAME || 'Administrador'
 
   const existing = await prisma.user.findUnique({ where: { email } })
@@ -36,11 +36,18 @@ async function createAdmin() {
     return
   }
 
+  // Fail-closed: no crear admin con contraseña por defecto conocida.
+  // ADMIN_PASSWORD debe estar seteado en el entorno (audit finding).
+  if (!password) {
+    console.warn('⚠ ADMIN_PASSWORD no está definido; no se crea cuenta admin. Seteá ADMIN_PASSWORD y re-ejecutá el seed.')
+    return
+  }
+
   const hashedPassword = await bcrypt.hash(password, 12)
   await prisma.user.create({
     data: { email, password: hashedPassword, name, role: 'admin', emailVerified: new Date() },
   })
-  console.log('✓ Admin user created: admin@nasayuwe.com / AdminNasa2024!')
+  console.log(`✓ Admin user created: ${email}`)
 }
 
 function parseCSV(content: string) {
