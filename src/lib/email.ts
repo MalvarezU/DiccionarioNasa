@@ -46,6 +46,10 @@ export async function sendEmail(
 
 export function appBaseUrl(requestUrl?: string): string {
   if (process.env.NEXTAUTH_URL) return process.env.NEXTAUTH_URL.replace(/\/$/, "");
-  if (requestUrl) return new URL(requestUrl).origin;
-  return "http://localhost:3000";
+  // Fail-closed: si NEXTAUTH_URL no está configurado, no derivar el origen del
+  // request (Host header poisoning). Requiere configuración explícita.
+  // (audit finding: auth:password-recovery:host-header-poisoning)
+  throw new Error(
+    "NEXTAUTH_URL no está configurado; no se puede derivar un origen confiable para los links de recuperación"
+  );
 }
