@@ -64,7 +64,6 @@ export async function authorizeCredentials(
     return null;
   }
 
-  // For demo: allow plain text comparison or bcrypt
   let isValid = false;
   if (user.password) {
     try {
