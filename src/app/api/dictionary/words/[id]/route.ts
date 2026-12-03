@@ -10,7 +10,7 @@ export async function GET(
     const { id } = await params
 
     const word = await db.dictionaryWord.findUnique({
-      where: { id },
+      where: { id, status: 'PUBLISHED' },
       select: {
         id: true,
         spanish: true,

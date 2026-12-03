@@ -85,7 +85,7 @@ describe("GET /api/dictionary/words/[id]", () => {
     vi.mocked(db.dictionaryWord.findUnique).mockResolvedValue(mockWord as never)
     await GET(makeRequest("test-id-123"), makeParams("test-id-123"))
     expect(db.dictionaryWord.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "test-id-123" } })
+      expect.objectContaining({ where: { id: "test-id-123", status: "PUBLISHED" } })
     )
   })
 })
