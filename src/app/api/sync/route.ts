@@ -111,12 +111,25 @@ export async function GET(request: NextRequest) {
           entity: "DictionaryWord",
           ...tombFilter,
         },
-        select: { entityId: true, createdAt: true, id: true },
+        select: { entityId: true, createdAt: true, id: true, changes: true },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         take: TOMBSTONE_PAGE,
       });
       for (const t of batch) {
-        if (t.entityId) tombstoneIds.push(t.entityId);
+        if (!t.entityId) continue;
+        // Solo exponer tombstones de palabras que fueron PUBLISHED antes de
+        // archivarse: evitar filtrar IDs de drafts nunca publicados
+        // (audit finding: sync tombstones expose draft ids).
+        let wasPublished = false;
+        try {
+          const parsed = t.changes ? JSON.parse(t.changes) : null;
+          const status = parsed?.deleted?.status;
+          wasPublished = String(status ?? "").toUpperCase() === "PUBLISHED";
+        } catch {
+          // Si no se puede parsear, no asumir publicación (fail closed).
+          wasPublished = false;
+        }
+        if (wasPublished) tombstoneIds.push(t.entityId);
       }
       if (batch.length < TOMBSTONE_PAGE) break;
       const lastTomb = batch[batch.length - 1]!;

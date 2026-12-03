@@ -86,7 +86,7 @@ describe("sync API pública [Fase B W2]", () => {
 
   it("deltas con keyset: tombstones DELETE en removedIds, ventana y paginación intactas", async () => {
     vi.mocked(db.dictionaryWord.findMany).mockResolvedValue([word("w1")] as never)
-    vi.mocked(db.auditLog.findMany).mockResolvedValue([{ entityId: "w9" }] as never)
+    vi.mocked(db.auditLog.findMany).mockResolvedValue([{ entityId: "w9", changes: JSON.stringify({ deleted: { status: "PUBLISHED" } }) }] as never)
 
     const res = await syncGET(
       new Request(`http://x/api/sync?since=${T0.toISOString()}&limit=10`) as never
