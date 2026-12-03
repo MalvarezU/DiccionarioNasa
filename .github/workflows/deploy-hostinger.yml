@@ -103,8 +103,16 @@ jobs:
             fi
             mkdir -p current && cd current
             tar -xzf "$HOME/deploy.tar.gz"
-            # Env de runtime (lo escribe el panel de Hostinger; acá solo verificamos)
-            test -f .env || echo "WARN: falta .env en el servidor"
+            # El .env NUNCA va en el tar (no se commitea). Vive en el release
+            # anterior: hay que restaurarlo o el release queda sin DB ni
+            # NEXTAUTH_SECRET y el sitio no levanta.
+            if [ -f ../previous/.env ]; then
+              cp ../previous/.env .env
+              echo ".env restaurado desde previous"
+            else
+              echo "::error::no hay .env en previous: el release quedaria sin configuracion"
+              exit 1
+            fi
             mkdir -p tmp && touch tmp/restart.txt
 
       - name: Health check post-deploy
