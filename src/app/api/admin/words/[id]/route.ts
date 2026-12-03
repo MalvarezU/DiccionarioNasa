@@ -82,12 +82,6 @@ export async function PUT(
       )
     }
 
-    // ARCHIVED (soft-delete) is admin-only, consistent with DELETE (audit finding).
-    if (normalizedBody.status === 'ARCHIVED') {
-      const adminGuard = await requireAdmin()
-      if (adminGuard.error) return adminGuard.error
-    }
-
     // Define updatable fields
     const updatableFields = [
       'spanish',
@@ -313,14 +307,6 @@ export async function PATCH(
         { error: `Estado inválido. Valores permitidos: ${VALID_STATUSES.join(', ')}` },
         { status: 400 }
       )
-    }
-
-    // ARCHIVED (soft-delete) is an admin-only transition: editors may
-    // PUBLISH/DRAFT, but archiving matches the admin-only DELETE path.
-    // (audit finding: admin-content:word-status:editor-can-archive-via-patch)
-    if (status === 'ARCHIVED') {
-      const adminGuard = await requireAdmin()
-      if (adminGuard.error) return adminGuard.error
     }
 
     // Check if the word exists
